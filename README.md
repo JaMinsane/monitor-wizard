@@ -6,6 +6,10 @@ Monitor Wizard cambia todos tus monitores de una computadora a otra a la vez, mo
 
 Monitor Wizard moves all your monitors between two computers at once by changing the input each one shows. It runs on the Windows PC, and the other computer needs nothing installed.
 
+<img width="1792" height="1072" alt="image" src="https://github.com/user-attachments/assets/04e995c3-945a-4860-b290-5ffd469a20d6" />
+
+<img width="1786" height="1190" alt="image" src="https://github.com/user-attachments/assets/fc87f0de-af89-4694-a309-d5d9ce7c3c42" />
+
 ## Features
 
 - Switch every monitor from the app, the tray icon or with `Ctrl+Alt+F12`.
@@ -36,6 +40,8 @@ Settings and logs are stored in `%LOCALAPPDATA%\MonitorWizard`. Uninstalling kee
 
 1. In **Settings**, name both computers and check which input each one uses on each monitor.
 2. For Auto Switch, choose a device plugged into your USB switch.
+
+<img width="1786" height="656" alt="image" src="https://github.com/user-attachments/assets/0ced1977-f411-4be0-b262-cab99d67af3e" />
 
 ## Build
 
