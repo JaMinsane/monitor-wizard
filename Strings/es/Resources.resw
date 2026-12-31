@@ -23,6 +23,9 @@
   <data name="AutoSwitchOn" xml:space="preserve"><value>Cambio automático activado, siguiendo a {0}.</value></data>
   <data name="AutoSwitchTitle.Text" xml:space="preserve"><value>Cambio automático</value></data>
   <data name="AutoSwitchUnplugHint.Text" xml:space="preserve"><value>Desconectar el dispositivo a mano también cambia los monitores.</value></data>
+  <data name="BackgroundAutoSwitch" xml:space="preserve"><value>Sigue en segundo plano para mantener el cambio automático.</value></data>
+  <data name="BackgroundMessage" xml:space="preserve"><value>Sigue en segundo plano, disponible desde el icono de la bandeja.</value></data>
+  <data name="BackgroundTitle" xml:space="preserve"><value>Monitor Wizard sigue abierto</value></data>
   <data name="BrightnessLabel.Text" xml:space="preserve"><value>Brillo</value></data>
   <data name="CaptureCountdown" xml:space="preserve"><value>Muestra {0} en todos los monitores. Se guardará en {1} s...</value></data>
   <data name="CaptureFailed" xml:space="preserve"><value>No se pudieron guardar las entradas: {0}</value></data>

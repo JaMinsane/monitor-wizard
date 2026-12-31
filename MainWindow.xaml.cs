@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
 using H.NotifyIcon;
+using H.NotifyIcon.Core;
 using MonitorWizard.Pages;
 using MonitorWizard.Services;
 using System.Runtime.InteropServices;
@@ -23,6 +24,10 @@ public sealed partial class MainWindow : Window
     private MenuFlyoutItem? _exitMenuItem;
     private ToggleMenuFlyoutItem? _autoSwitchMenuItem;
     private bool _isExiting;
+
+    // Lives as long as the app, so it is never released.
+    private readonly IntPtr _notificationIcon =
+        LoadLargeIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
 
     public ICommand OpenWindowCommand { get; }
     public ICommand SwitchSetupCommand { get; }
@@ -78,7 +83,39 @@ public sealed partial class MainWindow : Window
 
         args.Cancel = true;
         this.Hide();
+        ShowBackgroundNotification();
         AppServices.Log.Debug("Window hidden to the tray.");
+    }
+
+    // Closing only hides the window, so tell the user the app is still there.
+    private void ShowBackgroundNotification()
+    {
+        if (_trayIcon is not { IsCreated: true } trayIcon)
+        {
+            return;
+        }
+
+        try
+        {
+            trayIcon.ShowNotification(
+                Localizer.Get("BackgroundTitle"),
+                Localizer.Get(AppServices.AutoSwitch.IsRunning ? "BackgroundAutoSwitch" : "BackgroundMessage"),
+                customIconHandle: _notificationIcon == IntPtr.Zero ? null : _notificationIcon,
+                largeIcon: true,
+                sound: false);
+        }
+        catch (Exception ex)
+        {
+            AppServices.Log.Debug($"Notification failed: {ex.Message}");
+        }
+    }
+
+    private void TrayIcon_MouseEventReceived(object? sender, MessageWindow.MouseEventReceivedEventArgs e)
+    {
+        if (e.MouseEvent == MouseEvent.BalloonToolTipClicked)
+        {
+            DispatcherQueue.TryEnqueue(ShowAndFocus);
+        }
     }
 
     private void MainWindow_Closed(object sender, WindowEventArgs args)
@@ -175,6 +212,13 @@ public sealed partial class MainWindow : Window
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetForegroundWindow(IntPtr windowHandle);
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "LoadImageW")]
+    private static extern IntPtr LoadImage(
+        IntPtr instance, string name, uint type, int width, int height, uint flags);
+
+    // IMAGE_ICON, with LR_DEFAULTSIZE | LR_LOADFROMFILE: the large size notifications expect.
+    private static IntPtr LoadLargeIcon(string path) => LoadImage(IntPtr.Zero, path, 1, 0, 0, 0x0040 | 0x0010);
+
     private void InitializeTrayIcon()
     {
         _switchMenuItem = CreateMenuItem(SwitchSetupCommand);
@@ -205,7 +249,10 @@ public sealed partial class MainWindow : Window
         if (!_trayIcon.IsCreated)
         {
             AppServices.Log.Error(Localizer.Get("TrayFailed"));
+            return;
         }
+
+        _trayIcon.TrayIcon.MessageWindow.MouseEventReceived += TrayIcon_MouseEventReceived;
     }
 
     private static MenuFlyoutItem CreateMenuItem(ICommand command)

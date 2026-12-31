@@ -23,6 +23,9 @@
   <data name="AutoSwitchOn" xml:space="preserve"><value>Auto Switch is on, following {0}.</value></data>
   <data name="AutoSwitchTitle.Text" xml:space="preserve"><value>Auto Switch</value></data>
   <data name="AutoSwitchUnplugHint.Text" xml:space="preserve"><value>Unplugging the device by hand also switches the monitors.</value></data>
+  <data name="BackgroundAutoSwitch" xml:space="preserve"><value>Still running in the background. Auto Switch stays on.</value></data>
+  <data name="BackgroundMessage" xml:space="preserve"><value>Still running in the background, available from the tray icon.</value></data>
+  <data name="BackgroundTitle" xml:space="preserve"><value>Monitor Wizard is still running</value></data>
   <data name="BrightnessLabel.Text" xml:space="preserve"><value>Brightness</value></data>
   <data name="CaptureCountdown" xml:space="preserve"><value>Show {0} on every monitor. Saving in {1} s...</value></data>
   <data name="CaptureFailed" xml:space="preserve"><value>The inputs could not be saved: {0}</value></data>
