@@ -14,6 +14,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <DefaultLanguage>en-US</DefaultLanguage>
+    <!-- Also used by the installer. -->
+    <Version>1.0.0</Version>
+    <!-- Show just 1.0.0 in the file properties, without a fourth number or the commit. -->
+    <FileVersion>$(Version)</FileVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Product>Monitor Wizard</Product>
+    <Authors>James Jaramillo</Authors>
+    <Copyright>© 2026 James Jaramillo</Copyright>
+    <!-- Installer output, not source code. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);artifacts\**</DefaultItemExcludes>
     <!-- Program.cs provides Main to enforce a single instance. -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
@@ -60,6 +70,12 @@
     <PackageReference Include="H.NotifyIcon.WinUI" Version="2.4.1" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.1839" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.0.1" />
+    <!-- Parts of the Windows App SDK this app does not use; leaving them out saves about 47 MB.
+         When updating Microsoft.WindowsAppSDK, use the versions it depends on. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.AI" Version="2.0.185" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.ML" Version="2.0.300" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.Windows.AI.MachineLearning" Version="2.0.300" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Widgets" Version="2.0.4" ExcludeAssets="all" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools.WinApp" Version="0.3.1">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>

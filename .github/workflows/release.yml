@@ -1,0 +1,53 @@
+# Builds the installer and the portable ZIP.
+# - Pushing a tag such as v1.0.0 attaches them to a draft release, to review and publish by hand.
+# - Running it from the Actions tab only builds them, as a test.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write # To create the draft release.
+
+jobs:
+  release:
+    runs-on: windows-2025 # Includes Inno Setup 6.
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check that the tag matches the app version
+        if: github.ref_type == 'tag'
+        run: |
+          $version = ([xml](Get-Content MonitorWizard.csproj)).SelectSingleNode('//Version').InnerText
+          if ($env:GITHUB_REF_NAME -ne "v$version") {
+            throw "The tag is $env:GITHUB_REF_NAME but <Version> in MonitorWizard.csproj is $version."
+          }
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build the installer and the ZIP
+        run: ./installer/build.ps1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MonitorWizard
+          path: artifacts/release/*
+          if-no-files-found: error
+
+      - name: Create the draft release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = (Get-ChildItem artifacts/release -File).FullName
+          gh release create $env:GITHUB_REF_NAME $files --repo $env:GITHUB_REPOSITORY --title "Monitor Wizard $env:GITHUB_REF_NAME" --generate-notes --draft --verify-tag
