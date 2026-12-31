@@ -6,14 +6,127 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:MonitorWizard.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:services="using:MonitorWizard.Services"
     mc:Ignorable="d">
 
-    <Grid Padding="24,16,24,16" RowSpacing="24">
+    <Page.Resources>
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+        <Style x:Key="HintStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </Page.Resources>
+
+    <Grid Padding="24,16,24,0" RowSpacing="16">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="Settings" />
-        <TextBlock Grid.Row="1" Text="This is the Settings page" />
+        <TextBlock Style="{StaticResource TitleTextBlockStyle}" x:Uid="SettingsTitle" />
+        <InfoBar x:Name="Status" Grid.Row="1" IsOpen="False" />
+
+        <ScrollViewer Grid.Row="2">
+            <StackPanel Margin="0,0,0,24" Spacing="16">
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock x:Uid="LanguageTitle" Style="{StaticResource SubtitleTextBlockStyle}" />
+                        <ComboBox
+                            x:Name="LanguageBox"
+                            x:Uid="LanguageBox"
+                            MinWidth="320"
+                            SelectionChanged="LanguageBox_SelectionChanged" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" x:Uid="ComputersTitle" />
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="PcNameBox" x:Uid="PcNameField" LostFocus="NameBox_LostFocus" MaxLength="30" />
+                            <TextBox x:Name="LaptopNameBox" Grid.Column="1" x:Uid="LaptopNameField" LostFocus="NameBox_LostFocus" MaxLength="30" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" x:Uid="InputsTitle" />
+                        <TextBlock Style="{StaticResource HintStyle}" x:Uid="InputsHint" />
+                        <ProgressRing x:Name="MonitorsProgress" Width="24" Height="24" HorizontalAlignment="Left" />
+                        <ItemsControl ItemsSource="{x:Bind MonitorInputs}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="local:MonitorInputsViewModel">
+                                    <StackPanel Padding="0,4,0,12" Spacing="8">
+                                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Name}" />
+                                        <Grid ColumnSpacing="16">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <ComboBox
+                                                HorizontalAlignment="Stretch"
+                                                Header="{x:Bind PcName}"
+                                                ItemsSource="{x:Bind Options}"
+                                                x:Uid="InputBox"
+                                                SelectedItem="{x:Bind PcInput, Mode=TwoWay}" />
+                                            <ComboBox
+                                                Grid.Column="1"
+                                                HorizontalAlignment="Stretch"
+                                                Header="{x:Bind LaptopName}"
+                                                ItemsSource="{x:Bind Options}"
+                                                x:Uid="InputBox"
+                                                SelectedItem="{x:Bind LaptopInput, Mode=TwoWay}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource HintStyle}" x:Uid="CaptureHint" />
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Button x:Name="CapturePcButton" Click="CapturePcButton_Click" />
+                            <Button x:Name="CaptureLaptopButton" Click="CaptureLaptopButton_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" x:Uid="AutoSwitchTitle" />
+                        <TextBlock Style="{StaticResource HintStyle}" x:Uid="AutoSwitchHint" />
+                        <TextBlock Style="{StaticResource HintStyle}" x:Uid="AutoSwitchDeviceHint" />
+                        <TextBlock Style="{StaticResource HintStyle}" x:Uid="AutoSwitchUnplugHint" />
+                        <ToggleSwitch x:Name="AutoSwitchToggle" x:Uid="FollowUsbToggle" Toggled="AutoSwitchToggle_Toggled" />
+                        <ComboBox
+                            x:Name="UsbDeviceBox"
+                            MinWidth="320"
+                            x:Uid="ReferenceDeviceBox"
+                            SelectionChanged="UsbDeviceBox_SelectionChanged" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" x:Uid="DiagnosticsTitle" />
+                        <ToggleSwitch x:Name="DebugLogToggle" x:Uid="DebugLogsToggle" Toggled="DebugLogToggle_Toggled" />
+                        <TextBlock x:Name="DebugLogInfo" Style="{StaticResource HintStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Button Click="OpenLogsButton_Click" x:Uid="OpenLogs" />
+                            <Button x:Name="DeleteLogsButton" Click="DeleteLogsButton_Click" x:Uid="DeleteLogs" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Page>

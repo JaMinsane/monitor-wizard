@@ -1,79 +1,73 @@
-using System.Management;
-using MonitorWizard.Configuration;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 
 namespace MonitorWizard.Services;
 
+/// <summary>
+/// Raises <see cref="DevicesChanged"/> when any USB device is plugged or unplugged.
+/// Windows calls back directly, so nothing is polled. The event comes on a system thread.
+/// </summary>
 public sealed class UsbDeviceWatcher : IDisposable
 {
-    private static readonly TimeSpan DebounceInterval = TimeSpan.FromSeconds(2.5);
+    private readonly NativeMethods.NotifyCallback _callback;
+    private IntPtr _registration;
 
-    private readonly object _syncRoot = new();
-    private ManagementEventWatcher? _watcher;
-    private DateTimeOffset _lastTriggerTime = DateTimeOffset.MinValue;
-    private bool _isStarted;
-
-    public event Action<string>? DeviceDetected;
-
-    public void Start()
+    public UsbDeviceWatcher()
     {
-        if (_watcher is not null)
+        _callback = (_, _, _, _, _) =>
         {
-            return;
+            DevicesChanged?.Invoke();
+            return 0;
+        };
+
+        var filter = new NativeMethods.NotifyFilter
+        {
+            Size = Marshal.SizeOf<NativeMethods.NotifyFilter>(),
+            InterfaceClass = new Guid("A5DCBF10-6530-11D2-901F-00C04FB951ED")
+        };
+
+        var result = NativeMethods.CM_Register_Notification(ref filter, IntPtr.Zero, _callback, out _registration);
+
+        if (result != 0)
+        {
+            throw new Win32Exception(Localizer.Format("UsbNotificationsFailed", result));
         }
-
-        var query = new WqlEventQuery(
-            "__InstanceCreationEvent",
-            TimeSpan.FromSeconds(1),
-            "TargetInstance ISA 'Win32_PnPEntity'");
-
-        _watcher = new ManagementEventWatcher(query);
-        _watcher.EventArrived += Watcher_EventArrived;
-        _watcher.Start();
-        _isStarted = true;
     }
+
+    public event Action? DevicesChanged;
 
     public void Dispose()
     {
-        if (_watcher is null)
+        if (_registration != IntPtr.Zero)
         {
-            return;
+            NativeMethods.CM_Unregister_Notification(_registration);
+            _registration = IntPtr.Zero;
         }
-
-        _watcher.EventArrived -= Watcher_EventArrived;
-        if (_isStarted)
-        {
-            _watcher.Stop();
-        }
-
-        _watcher.Dispose();
-        _watcher = null;
-        _isStarted = false;
     }
 
-    private void Watcher_EventArrived(object sender, EventArrivedEventArgs e)
+    private static class NativeMethods
     {
-        if (e.NewEvent["TargetInstance"] is not ManagementBaseObject targetInstance)
+        [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+        internal delegate uint NotifyCallback(
+            IntPtr registration, IntPtr context, int action, IntPtr eventData, uint eventDataSize);
+
+        // CM_NOTIFY_FILTER: four DWORDs and a union whose largest member is WCHAR[200].
+        [StructLayout(LayoutKind.Explicit, Size = 416)]
+        internal struct NotifyFilter
         {
-            return;
+            [FieldOffset(0)]
+            public int Size;
+
+            // Offsets 4 to 12 stay zero: no flags, and filter type "device interface".
+            [FieldOffset(16)]
+            public Guid InterfaceClass;
         }
 
-        var deviceName = targetInstance["Name"]?.ToString() ?? string.Empty;
-        if (!deviceName.Contains(AppConfiguration.UsbDeviceKeyword, StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
+        [DllImport("cfgmgr32.dll")]
+        internal static extern uint CM_Register_Notification(
+            ref NotifyFilter filter, IntPtr context, NotifyCallback callback, out IntPtr registration);
 
-        var now = DateTimeOffset.Now;
-        lock (_syncRoot)
-        {
-            if (now - _lastTriggerTime <= DebounceInterval)
-            {
-                return;
-            }
-
-            _lastTriggerTime = now;
-        }
-
-        DeviceDetected?.Invoke(deviceName);
+        [DllImport("cfgmgr32.dll")]
+        internal static extern uint CM_Unregister_Notification(IntPtr registration);
     }
 }

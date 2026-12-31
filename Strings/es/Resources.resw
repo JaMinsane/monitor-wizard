@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AboutDescription.Text" xml:space="preserve"><value>Monitor Wizard cambia todos tus monitores de una computadora a otra a la vez, modificando la entrada que muestra cada uno. Se ejecuta en la PC con Windows y no necesitas instalar nada en la otra computadora.</value></data>
+  <data name="AboutLink.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Abrir en el navegador</value></data>
+  <data name="AboutPlatform.Text" xml:space="preserve"><value>Para Windows</value></data>
+  <data name="AboutTitle.Text" xml:space="preserve"><value>Acerca de</value></data>
+  <data name="AboutUsage.Text" xml:space="preserve"><value>Haz el cambio desde Inicio, desde el icono de la bandeja o con Ctrl+Alt+F12. Con el cambio automático activado, los monitores también siguen a tu conmutador USB. En Pantallas puedes ajustar la imagen de cada monitor.</value></data>
+  <data name="ActiveInputBox.Header" xml:space="preserve"><value>Entrada activa</value></data>
+  <data name="ActiveInputBox.PlaceholderText" xml:space="preserve"><value>Sin respuesta</value></data>
+  <data name="ActivityTitle.Text" xml:space="preserve"><value>Actividad</value></data>
+  <data name="AppliedTitle" xml:space="preserve"><value>Ajustes aplicados</value></data>
+  <data name="ApplyDone" xml:space="preserve"><value>Se aplicó: {0}.</value></data>
+  <data name="ApplyFailed" xml:space="preserve"><value>No se pudo aplicar: {0}.</value></data>
+  <data name="ApplyLabel.Text" xml:space="preserve"><value>Aplicar</value></data>
+  <data name="AutoSwitchDeviceHint.Text" xml:space="preserve"><value>Elige un dispositivo conectado al conmutador USB que comparten ambas computadoras, como un micrófono, un teclado o un ratón. Un dispositivo conectado directamente a esta PC nunca se desconecta al pulsar el conmutador, así que los monitores no cambiarían.</value></data>
+  <data name="AutoSwitchFailed" xml:space="preserve"><value>No se pudo iniciar el cambio automático: {0}</value></data>
+  <data name="AutoSwitchHint.Text" xml:space="preserve"><value>Los monitores siguen al dispositivo de referencia: cuando se conecta a esta PC, cambian a ella; cuando se desconecta, cambian a la otra computadora.</value></data>
+  <data name="AutoSwitchOff" xml:space="preserve"><value>Cambio automático desactivado.</value></data>
+  <data name="AutoSwitchOn" xml:space="preserve"><value>Cambio automático activado, siguiendo a {0}.</value></data>
+  <data name="AutoSwitchTitle.Text" xml:space="preserve"><value>Cambio automático</value></data>
+  <data name="AutoSwitchUnplugHint.Text" xml:space="preserve"><value>Desconectar el dispositivo a mano también cambia los monitores.</value></data>
+  <data name="BrightnessLabel.Text" xml:space="preserve"><value>Brillo</value></data>
+  <data name="CaptureCountdown" xml:space="preserve"><value>Muestra {0} en todos los monitores. Se guardará en {1} s...</value></data>
+  <data name="CaptureFailed" xml:space="preserve"><value>No se pudieron guardar las entradas: {0}</value></data>
+  <data name="CaptureHint.Text" xml:space="preserve"><value>¿Cambiaste los cables? Al guardar empieza una cuenta atrás de 15 segundos: usa los botones de los monitores para mostrar esa computadora en todos, y la app guardará las entradas.</value></data>
+  <data name="CaptureNothing" xml:space="preserve"><value>No se guardó nada.</value></data>
+  <data name="CaptureSaved" xml:space="preserve"><value>Guardado para {0}. {1}.</value></data>
+  <data name="CaptureSkipped" xml:space="preserve"><value>Se omitió {0}: no respondió o la otra computadora ya usa esa entrada.</value></data>
+  <data name="ComputersTitle.Text" xml:space="preserve"><value>Computadoras</value></data>
+  <data name="ContrastLabel.Text" xml:space="preserve"><value>Contraste</value></data>
+  <data name="DebugLogsToggle.Header" xml:space="preserve"><value>Guardar registros de depuración en un archivo</value></data>
+  <data name="DebugLogsToggle.OffContent" xml:space="preserve"><value>Desactivado</value></data>
+  <data name="DebugLogsToggle.OnContent" xml:space="preserve"><value>Activado</value></data>
+  <data name="DeleteLogs.Content" xml:space="preserve"><value>Eliminar registros</value></data>
+  <data name="DeleteLogsFailed" xml:space="preserve"><value>No se pudieron eliminar los registros: {0}</value></data>
+  <data name="DeviceConnected" xml:space="preserve"><value>{0} conectado</value></data>
+  <data name="DeviceDisconnected" xml:space="preserve"><value>{0} desconectado</value></data>
+  <data name="DevicesFailed" xml:space="preserve"><value>No se pudieron listar los dispositivos: {0}</value></data>
+  <data name="DiagnosticsTitle.Text" xml:space="preserve"><value>Diagnóstico</value></data>
+  <data name="DisplaysReadFailed" xml:space="preserve"><value>No se pudieron leer las pantallas: {0}</value></data>
+  <data name="DisplaysRefreshedMessage" xml:space="preserve"><value>Se volvieron a leer los nombres, las entradas activas y los ajustes de imagen.</value></data>
+  <data name="DisplaysRefreshedTitle" xml:space="preserve"><value>Pantallas actualizadas</value></data>
+  <data name="DisplaysSubtitle.Text" xml:space="preserve"><value>Ajusta cada pantalla por separado</value></data>
+  <data name="DisplaysTitle.Text" xml:space="preserve"><value>Pantallas</value></data>
+  <data name="FollowUsbToggle.Header" xml:space="preserve"><value>Seguir al conmutador USB</value></data>
+  <data name="FollowUsbToggle.OffContent" xml:space="preserve"><value>Desactivado</value></data>
+  <data name="FollowUsbToggle.OnContent" xml:space="preserve"><value>Activado</value></data>
+  <data name="HomeAutoSwitch.OffContent" xml:space="preserve"><value>Cambio automático</value></data>
+  <data name="HomeAutoSwitch.OnContent" xml:space="preserve"><value>Cambio automático</value></data>
+  <data name="HomeAutoSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Cambio automático</value></data>
+  <data name="HomeAutoSwitch.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Cambia los monitores al pulsar el conmutador USB</value></data>
+  <data name="HomeTitle.Text" xml:space="preserve"><value>Inicio</value></data>
+  <data name="HotKeyFailed" xml:space="preserve"><value>No se pudo registrar Ctrl+Alt+F12. Puede que otra aplicación lo esté usando.</value></data>
+  <data name="InputBox.PlaceholderText" xml:space="preserve"><value>Sin definir</value></data>
+  <data name="InputsHint.Text" xml:space="preserve"><value>Qué entrada usa cada computadora en cada monitor.</value></data>
+  <data name="InputsTitle.Text" xml:space="preserve"><value>Entradas de los monitores</value></data>
+  <data name="LanguageBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Idioma</value></data>
+  <data name="LanguageTitle.Text" xml:space="preserve"><value>Idioma</value></data>
+  <data name="LanguageWindows" xml:space="preserve"><value>Usar el idioma de Windows</value></data>
+  <data name="LaptopNameField.Header" xml:space="preserve"><value>Otra computadora</value></data>
+  <data name="LastKnownInput" xml:space="preserve"><value>{0} (última conocida)</value></data>
+  <data name="LevelError" xml:space="preserve"><value>Error</value></data>
+  <data name="LevelInfo" xml:space="preserve"><value>Información</value></data>
+  <data name="LevelWarning" xml:space="preserve"><value>Advertencia</value></data>
+  <data name="LocationCaption" xml:space="preserve"><value>Estás en</value></data>
+  <data name="LogMonitorFailed" xml:space="preserve"><value>{0} no cambió a {1}. Inténtalo de nuevo o usa el botón del monitor.</value></data>
+  <data name="LogMonitorSwitched" xml:space="preserve"><value>{0} está en {1} ({2:0.0} s).</value></data>
+  <data name="LogNoInput" xml:space="preserve"><value>{0}: no hay entrada definida para {1}. Elige una en Configuración.</value></data>
+  <data name="LogNoMonitors" xml:space="preserve"><value>No se detectaron monitores.</value></data>
+  <data name="LogSize" xml:space="preserve"><value>Los registros ocupan {0} KB.</value></data>
+  <data name="LogStatusFailed" xml:space="preserve"><value>No se pudo leer el estado de los monitores: {0}</value></data>
+  <data name="LogSwitchFailed" xml:space="preserve"><value>Falló el cambio a {0}: {1}</value></data>
+  <data name="LogSwitched" xml:space="preserve"><value>Los monitores ya están en {0}.</value></data>
+  <data name="LogSwitching" xml:space="preserve"><value>Cambiando a {0} ({1})...</value></data>
+  <data name="LogWentBack" xml:space="preserve"><value>{0} volvió a {1}. Comprueba que {2} no esté en reposo.</value></data>
+  <data name="LogsOff" xml:space="preserve"><value>No se escribe nada en el disco. {0}</value></data>
+  <data name="LogsOn" xml:space="preserve"><value>Se limitan a 1 MB aproximadamente. {0}</value></data>
+  <data name="Mixed" xml:space="preserve"><value>Mixto</value></data>
+  <data name="NavAbout" xml:space="preserve"><value>Acerca de</value></data>
+  <data name="NavDisplays" xml:space="preserve"><value>Pantallas</value></data>
+  <data name="NavHome" xml:space="preserve"><value>Inicio</value></data>
+  <data name="NavSettings" xml:space="preserve"><value>Configuración</value></data>
+  <data name="NoAnswer" xml:space="preserve"><value>Sin respuesta</value></data>
+  <data name="NoChangesMessage" xml:space="preserve"><value>{0}: no hay nada que aplicar.</value></data>
+  <data name="NoChangesTitle" xml:space="preserve"><value>Sin cambios</value></data>
+  <data name="NoDisplaysMessage" xml:space="preserve"><value>Windows no informó de ningún monitor.</value></data>
+  <data name="NoDisplaysTitle" xml:space="preserve"><value>No se detectaron pantallas</value></data>
+  <data name="NoLogs" xml:space="preserve"><value>No hay registros.</value></data>
+  <data name="NotAppliedTitle" xml:space="preserve"><value>Ajustes no aplicados</value></data>
+  <data name="NotConnected" xml:space="preserve"><value>{0} (no conectado)</value></data>
+  <data name="OpenLogs.Content" xml:space="preserve"><value>Abrir carpeta</value></data>
+  <data name="OtherInput" xml:space="preserve"><value>Otra entrada</value></data>
+  <data name="PcNameField.Header" xml:space="preserve"><value>Esta PC</value></data>
+  <data name="PictureTitle.Text" xml:space="preserve"><value>Imagen</value></data>
+  <data name="PrimaryDisplay" xml:space="preserve"><value>{0} - Principal</value></data>
+  <data name="ReadingMonitors.Text" xml:space="preserve"><value>Leyendo los monitores...</value></data>
+  <data name="ReferenceDeviceBox.Header" xml:space="preserve"><value>Dispositivo de referencia</value></data>
+  <data name="RefreshDisplays.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Actualizar pantallas</value></data>
+  <data name="RefreshDisplays.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Actualizar pantallas</value></data>
+  <data name="RefreshStatus.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Actualizar estado</value></data>
+  <data name="RefreshStatus.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Actualizar estado</value></data>
+  <data name="SaveAs" xml:space="preserve"><value>Guardar como {0}</value></data>
+  <data name="SettingBrightness" xml:space="preserve"><value>brillo</value></data>
+  <data name="SettingContrast" xml:space="preserve"><value>contraste</value></data>
+  <data name="SettingInput" xml:space="preserve"><value>entrada activa</value></data>
+  <data name="SettingSharpness" xml:space="preserve"><value>nitidez</value></data>
+  <data name="SettingsLoadFailed" xml:space="preserve"><value>No se pudo leer la configuración; se usan los valores predeterminados: {0}</value></data>
+  <data name="SettingsTitle.Text" xml:space="preserve"><value>Configuración</value></data>
+  <data name="SharpnessLabel.Text" xml:space="preserve"><value>Nitidez</value></data>
+  <data name="SplitCaption" xml:space="preserve"><value>Tus monitores están divididos</value></data>
+  <data name="SplitLocation" xml:space="preserve"><value>{0} y {1}</value></data>
+  <data name="SwitchTo" xml:space="preserve"><value>Cambiar a {0}</value></data>
+  <data name="Switching" xml:space="preserve"><value>Cambiando...</value></data>
+  <data name="SwitchingToCaption" xml:space="preserve"><value>Cambiando a</value></data>
+  <data name="TrayAutoSwitch" xml:space="preserve"><value>Cambio automático</value></data>
+  <data name="TrayExit" xml:space="preserve"><value>Salir</value></data>
+  <data name="TrayFailed" xml:space="preserve"><value>No se pudo crear el icono de la bandeja.</value></data>
+  <data name="TrayOpen" xml:space="preserve"><value>Abrir Monitor Wizard</value></data>
+  <data name="TrayTrigger" xml:space="preserve"><value>bandeja</value></data>
+  <data name="Unknown" xml:space="preserve"><value>Desconocido</value></data>
+  <data name="UnknownInput" xml:space="preserve"><value>Entrada {0}</value></data>
+  <data name="UsbDeviceGeneric" xml:space="preserve"><value>Dispositivo USB</value></data>
+  <data name="UsbListFailed" xml:space="preserve"><value>Windows no devolvió la lista de dispositivos USB.</value></data>
+  <data name="UsbNotificationsFailed" xml:space="preserve"><value>Windows rechazó las notificaciones USB (código {0}).</value></data>
+</root>

@@ -13,6 +13,9 @@
     <EnableMsixTooling>true</EnableMsixTooling>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <DefaultLanguage>en-US</DefaultLanguage>
+    <!-- Program.cs provides Main to enforce a single instance. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
   </PropertyGroup>
 
@@ -72,6 +75,21 @@
   <PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
     <HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
   </PropertyGroup>
+
+  <!-- Every text must exist in both languages. -->
+  <Target Name="CheckTranslations" BeforeTargets="PrepareForBuild">
+    <XmlPeek XmlInputPath="Strings\en-US\Resources.resw" Query="/root/data/@name">
+      <Output TaskParameter="Result" ItemName="EnglishText" />
+    </XmlPeek>
+    <XmlPeek XmlInputPath="Strings\es\Resources.resw" Query="/root/data/@name">
+      <Output TaskParameter="Result" ItemName="SpanishText" />
+    </XmlPeek>
+    <ItemGroup>
+      <MissingText Include="@(EnglishText)" Exclude="@(SpanishText)" File="Strings\es\Resources.resw" />
+      <MissingText Include="@(SpanishText)" Exclude="@(EnglishText)" File="Strings\en-US\Resources.resw" />
+    </ItemGroup>
+    <Error Condition="'@(MissingText)' != ''" File="%(MissingText.File)" Text="Missing translation: %(MissingText.Identity)" />
+  </Target>
 
   <!-- Publish Properties -->
   <PropertyGroup>

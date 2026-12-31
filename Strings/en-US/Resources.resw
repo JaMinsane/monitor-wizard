@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AboutDescription.Text" xml:space="preserve"><value>Monitor Wizard moves all your monitors between two computers at once by changing the input each one shows. It runs on the Windows PC, and the other computer needs nothing installed.</value></data>
+  <data name="AboutLink.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Open in the browser</value></data>
+  <data name="AboutPlatform.Text" xml:space="preserve"><value>For Windows</value></data>
+  <data name="AboutTitle.Text" xml:space="preserve"><value>About</value></data>
+  <data name="AboutUsage.Text" xml:space="preserve"><value>Switch from Home, from the tray icon or with Ctrl+Alt+F12. With Auto Switch on, the monitors also follow your USB switch. In Displays you can adjust the picture of each monitor.</value></data>
+  <data name="ActiveInputBox.Header" xml:space="preserve"><value>Active input</value></data>
+  <data name="ActiveInputBox.PlaceholderText" xml:space="preserve"><value>No answer</value></data>
+  <data name="ActivityTitle.Text" xml:space="preserve"><value>Activity</value></data>
+  <data name="AppliedTitle" xml:space="preserve"><value>Settings applied</value></data>
+  <data name="ApplyDone" xml:space="preserve"><value>Applied: {0}.</value></data>
+  <data name="ApplyFailed" xml:space="preserve"><value>Could not apply: {0}.</value></data>
+  <data name="ApplyLabel.Text" xml:space="preserve"><value>Apply</value></data>
+  <data name="AutoSwitchDeviceHint.Text" xml:space="preserve"><value>Choose a device plugged into your USB switch, the one both computers share, such as a microphone, keyboard or mouse. A device plugged directly into this PC never disconnects when you press the switch, so the monitors would not move.</value></data>
+  <data name="AutoSwitchFailed" xml:space="preserve"><value>Auto Switch could not start: {0}</value></data>
+  <data name="AutoSwitchHint.Text" xml:space="preserve"><value>The monitors follow the reference device: when it connects to this PC they switch here, and when it disconnects they switch to the other computer.</value></data>
+  <data name="AutoSwitchOff" xml:space="preserve"><value>Auto Switch is off.</value></data>
+  <data name="AutoSwitchOn" xml:space="preserve"><value>Auto Switch is on, following {0}.</value></data>
+  <data name="AutoSwitchTitle.Text" xml:space="preserve"><value>Auto Switch</value></data>
+  <data name="AutoSwitchUnplugHint.Text" xml:space="preserve"><value>Unplugging the device by hand also switches the monitors.</value></data>
+  <data name="BrightnessLabel.Text" xml:space="preserve"><value>Brightness</value></data>
+  <data name="CaptureCountdown" xml:space="preserve"><value>Show {0} on every monitor. Saving in {1} s...</value></data>
+  <data name="CaptureFailed" xml:space="preserve"><value>The inputs could not be saved: {0}</value></data>
+  <data name="CaptureHint.Text" xml:space="preserve"><value>Changed the cables? Save starts a 15-second countdown: use the monitor buttons to show that computer on every monitor, and the app stores the inputs.</value></data>
+  <data name="CaptureNothing" xml:space="preserve"><value>Nothing was saved.</value></data>
+  <data name="CaptureSaved" xml:space="preserve"><value>Saved for {0}. {1}.</value></data>
+  <data name="CaptureSkipped" xml:space="preserve"><value>Skipped {0}: no answer, or already used by the other computer.</value></data>
+  <data name="ComputersTitle.Text" xml:space="preserve"><value>Computers</value></data>
+  <data name="ContrastLabel.Text" xml:space="preserve"><value>Contrast</value></data>
+  <data name="DebugLogsToggle.Header" xml:space="preserve"><value>Save debug logs to a file</value></data>
+  <data name="DebugLogsToggle.OffContent" xml:space="preserve"><value>Off</value></data>
+  <data name="DebugLogsToggle.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="DeleteLogs.Content" xml:space="preserve"><value>Delete logs</value></data>
+  <data name="DeleteLogsFailed" xml:space="preserve"><value>The logs could not be deleted: {0}</value></data>
+  <data name="DeviceConnected" xml:space="preserve"><value>{0} connected</value></data>
+  <data name="DeviceDisconnected" xml:space="preserve"><value>{0} disconnected</value></data>
+  <data name="DevicesFailed" xml:space="preserve"><value>Devices could not be listed: {0}</value></data>
+  <data name="DiagnosticsTitle.Text" xml:space="preserve"><value>Diagnostics</value></data>
+  <data name="DisplaysReadFailed" xml:space="preserve"><value>Displays could not be read: {0}</value></data>
+  <data name="DisplaysRefreshedMessage" xml:space="preserve"><value>Monitor names, active inputs and picture settings were read again.</value></data>
+  <data name="DisplaysRefreshedTitle" xml:space="preserve"><value>Displays refreshed</value></data>
+  <data name="DisplaysSubtitle.Text" xml:space="preserve"><value>Adjust each screen independently</value></data>
+  <data name="DisplaysTitle.Text" xml:space="preserve"><value>Displays</value></data>
+  <data name="FollowUsbToggle.Header" xml:space="preserve"><value>Follow the USB switch</value></data>
+  <data name="FollowUsbToggle.OffContent" xml:space="preserve"><value>Off</value></data>
+  <data name="FollowUsbToggle.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="HomeAutoSwitch.OffContent" xml:space="preserve"><value>Auto Switch</value></data>
+  <data name="HomeAutoSwitch.OnContent" xml:space="preserve"><value>Auto Switch</value></data>
+  <data name="HomeAutoSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Auto Switch</value></data>
+  <data name="HomeAutoSwitch.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Move the monitors when you press the USB switch</value></data>
+  <data name="HomeTitle.Text" xml:space="preserve"><value>Home</value></data>
+  <data name="HotKeyFailed" xml:space="preserve"><value>Ctrl+Alt+F12 could not be registered. Another app may be using it.</value></data>
+  <data name="InputBox.PlaceholderText" xml:space="preserve"><value>Not set</value></data>
+  <data name="InputsHint.Text" xml:space="preserve"><value>Which input each computer uses on each monitor.</value></data>
+  <data name="InputsTitle.Text" xml:space="preserve"><value>Monitor inputs</value></data>
+  <data name="LanguageBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Language</value></data>
+  <data name="LanguageTitle.Text" xml:space="preserve"><value>Language</value></data>
+  <data name="LanguageWindows" xml:space="preserve"><value>Use Windows language</value></data>
+  <data name="LaptopNameField.Header" xml:space="preserve"><value>Other computer</value></data>
+  <data name="LastKnownInput" xml:space="preserve"><value>{0} (last known)</value></data>
+  <data name="LevelError" xml:space="preserve"><value>Error</value></data>
+  <data name="LevelInfo" xml:space="preserve"><value>Information</value></data>
+  <data name="LevelWarning" xml:space="preserve"><value>Warning</value></data>
+  <data name="LocationCaption" xml:space="preserve"><value>You're on</value></data>
+  <data name="LogMonitorFailed" xml:space="preserve"><value>{0} did not change to {1}. Try again or use the button on the monitor.</value></data>
+  <data name="LogMonitorSwitched" xml:space="preserve"><value>{0} is on {1} ({2:0.0} s).</value></data>
+  <data name="LogNoInput" xml:space="preserve"><value>{0}: no input set for {1}. Choose one in Settings.</value></data>
+  <data name="LogNoMonitors" xml:space="preserve"><value>No monitors were detected.</value></data>
+  <data name="LogSize" xml:space="preserve"><value>Log files use {0} KB.</value></data>
+  <data name="LogStatusFailed" xml:space="preserve"><value>Monitor status could not be read: {0}</value></data>
+  <data name="LogSwitchFailed" xml:space="preserve"><value>Switch to {0} failed: {1}</value></data>
+  <data name="LogSwitched" xml:space="preserve"><value>Setup is now on {0}.</value></data>
+  <data name="LogSwitching" xml:space="preserve"><value>Switching to {0} ({1})...</value></data>
+  <data name="LogWentBack" xml:space="preserve"><value>{0} went back to {1}. Is {2} awake?</value></data>
+  <data name="LogsOff" xml:space="preserve"><value>Nothing is written to disk. {0}</value></data>
+  <data name="LogsOn" xml:space="preserve"><value>Limited to about 1 MB. {0}</value></data>
+  <data name="Mixed" xml:space="preserve"><value>Mixed</value></data>
+  <data name="NavAbout" xml:space="preserve"><value>About</value></data>
+  <data name="NavDisplays" xml:space="preserve"><value>Displays</value></data>
+  <data name="NavHome" xml:space="preserve"><value>Home</value></data>
+  <data name="NavSettings" xml:space="preserve"><value>Settings</value></data>
+  <data name="NoAnswer" xml:space="preserve"><value>No answer</value></data>
+  <data name="NoChangesMessage" xml:space="preserve"><value>{0}: nothing has changed.</value></data>
+  <data name="NoChangesTitle" xml:space="preserve"><value>No changes</value></data>
+  <data name="NoDisplaysMessage" xml:space="preserve"><value>Windows did not report any monitor.</value></data>
+  <data name="NoDisplaysTitle" xml:space="preserve"><value>No displays detected</value></data>
+  <data name="NoLogs" xml:space="preserve"><value>No log files.</value></data>
+  <data name="NotAppliedTitle" xml:space="preserve"><value>Settings not applied</value></data>
+  <data name="NotConnected" xml:space="preserve"><value>{0} (not connected)</value></data>
+  <data name="OpenLogs.Content" xml:space="preserve"><value>Open folder</value></data>
+  <data name="OtherInput" xml:space="preserve"><value>Other input</value></data>
+  <data name="PcNameField.Header" xml:space="preserve"><value>This PC</value></data>
+  <data name="PictureTitle.Text" xml:space="preserve"><value>Picture</value></data>
+  <data name="PrimaryDisplay" xml:space="preserve"><value>{0} - Primary</value></data>
+  <data name="ReadingMonitors.Text" xml:space="preserve"><value>Reading monitors...</value></data>
+  <data name="ReferenceDeviceBox.Header" xml:space="preserve"><value>Reference device</value></data>
+  <data name="RefreshDisplays.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Refresh displays</value></data>
+  <data name="RefreshDisplays.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Refresh displays</value></data>
+  <data name="RefreshStatus.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Refresh status</value></data>
+  <data name="RefreshStatus.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Refresh status</value></data>
+  <data name="SaveAs" xml:space="preserve"><value>Save as {0}</value></data>
+  <data name="SettingBrightness" xml:space="preserve"><value>brightness</value></data>
+  <data name="SettingContrast" xml:space="preserve"><value>contrast</value></data>
+  <data name="SettingInput" xml:space="preserve"><value>active input</value></data>
+  <data name="SettingSharpness" xml:space="preserve"><value>sharpness</value></data>
+  <data name="SettingsLoadFailed" xml:space="preserve"><value>Settings could not be read, using defaults: {0}</value></data>
+  <data name="SettingsTitle.Text" xml:space="preserve"><value>Settings</value></data>
+  <data name="SharpnessLabel.Text" xml:space="preserve"><value>Sharpness</value></data>
+  <data name="SplitCaption" xml:space="preserve"><value>Your monitors are split</value></data>
+  <data name="SplitLocation" xml:space="preserve"><value>{0} and {1}</value></data>
+  <data name="SwitchTo" xml:space="preserve"><value>Switch to {0}</value></data>
+  <data name="Switching" xml:space="preserve"><value>Switching...</value></data>
+  <data name="SwitchingToCaption" xml:space="preserve"><value>Switching to</value></data>
+  <data name="TrayAutoSwitch" xml:space="preserve"><value>Auto Switch</value></data>
+  <data name="TrayExit" xml:space="preserve"><value>Exit</value></data>
+  <data name="TrayFailed" xml:space="preserve"><value>The tray icon could not be created.</value></data>
+  <data name="TrayOpen" xml:space="preserve"><value>Open Monitor Wizard</value></data>
+  <data name="TrayTrigger" xml:space="preserve"><value>tray</value></data>
+  <data name="Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="UnknownInput" xml:space="preserve"><value>Input {0}</value></data>
+  <data name="UsbDeviceGeneric" xml:space="preserve"><value>USB device</value></data>
+  <data name="UsbListFailed" xml:space="preserve"><value>Windows did not return the list of USB devices.</value></data>
+  <data name="UsbNotificationsFailed" xml:space="preserve"><value>Windows refused USB notifications (code {0}).</value></data>
+</root>

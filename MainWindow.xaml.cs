@@ -5,7 +5,9 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using H.NotifyIcon;
 using MonitorWizard.Pages;
 using MonitorWizard.Services;
+using System.Runtime.InteropServices;
 using System.Windows.Input;
+using WinRT.Interop;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -15,24 +17,24 @@ namespace MonitorWizard;
 public sealed partial class MainWindow : Window
 {
     private GlobalHotKey? _toggleHotKey;
-    private UsbDeviceWatcher? _usbDeviceWatcher;
     private TaskbarIcon? _trayIcon;
+    private MenuFlyoutItem? _openMenuItem;
+    private MenuFlyoutItem? _switchMenuItem;
+    private MenuFlyoutItem? _exitMenuItem;
     private ToggleMenuFlyoutItem? _autoSwitchMenuItem;
-    private bool _isAutoSwitchEnabled;
     private bool _isExiting;
 
     public ICommand OpenWindowCommand { get; }
-    public ICommand SwitchToPcCommand { get; }
-    public ICommand SwitchToLaptopCommand { get; }
+    public ICommand SwitchSetupCommand { get; }
     public ICommand ToggleAutoSwitchCommand { get; }
     public ICommand ExitCommand { get; }
 
     public MainWindow()
     {
-        OpenWindowCommand = new RelayCommand(ShowFromTray);
-        SwitchToPcCommand = new RelayCommand(() => _ = AppServices.MonitorSwitch.SwitchToPcAsync());
-        SwitchToLaptopCommand = new RelayCommand(() => _ = AppServices.MonitorSwitch.SwitchToLaptopAsync());
-        ToggleAutoSwitchCommand = new RelayCommand(() => SetAutoSwitchEnabled(!_isAutoSwitchEnabled));
+        OpenWindowCommand = new RelayCommand(ShowAndFocus);
+        SwitchSetupCommand = new RelayCommand(() => _ = AppServices.Setup.ToggleAsync(Localizer.Get("TrayTrigger")));
+        ToggleAutoSwitchCommand = new RelayCommand(() =>
+            AppServices.AutoSwitch.SetEnabled(!AppServices.AutoSwitch.IsRunning));
         ExitCommand = new RelayCommand(ExitFromTray);
 
         InitializeComponent();
@@ -44,30 +46,27 @@ public sealed partial class MainWindow : Window
         AppWindow.SetIcon("Assets/AppIcon.ico");
         NavFrame.Navigate(typeof(HomePage));
 
-        _toggleHotKey = new GlobalHotKey(this, TogglePcLaptopFromHotKey);
+        if (AppServices.Settings.LoadError is { } loadError)
+        {
+            AppServices.Log.Warning(Localizer.Format("SettingsLoadFailed", loadError));
+        }
+
+        _toggleHotKey = new GlobalHotKey(this, () => _ = AppServices.Setup.ToggleAsync("Ctrl+Alt+F12"));
         if (!_toggleHotKey.Register())
         {
-            AppServices.MonitorSwitch.LogEntries.Insert(
-                0,
-                $"{DateTime.Now:HH:mm:ss} [ERROR] Ctrl+Alt+F12 could not be registered.");
+            AppServices.Log.Error(Localizer.Get("HotKeyFailed"));
         }
+
+        AppServices.Setup.Changed += UpdateTray;
+        AppServices.AutoSwitch.Changed += UpdateTray;
+        AppServices.Settings.Changed += UpdateTray;
+        AppServices.AutoSwitch.Initialize();
+        Localizer.LanguageChanged += OnLanguageChanged;
+        NavView.Loaded += (_, _) => UpdateTexts();
+        UpdateTexts();
 
         AppWindow.Closing += AppWindow_Closing;
         Closed += MainWindow_Closed;
-    }
-
-    private async void TogglePcLaptopFromHotKey()
-    {
-        await AppServices.MonitorSwitch.TogglePcLaptopAsync();
-    }
-
-    private void UsbDeviceWatcher_DeviceDetected(string deviceName)
-    {
-        DispatcherQueue.TryEnqueue(async () =>
-        {
-            await Task.Delay(200);
-            await AppServices.MonitorSwitch.SwitchToPcFromUsbAsync(deviceName);
-        });
     }
 
     private void AppWindow_Closing(AppWindow sender, AppWindowClosingEventArgs args)
@@ -79,15 +78,17 @@ public sealed partial class MainWindow : Window
 
         args.Cancel = true;
         this.Hide();
-        AppServices.MonitorSwitch.LogEntries.Insert(
-            0,
-            $"{DateTime.Now:HH:mm:ss} Window minimized to tray.");
+        AppServices.Log.Debug("Window hidden to the tray.");
     }
 
     private void MainWindow_Closed(object sender, WindowEventArgs args)
     {
         AppWindow.Closing -= AppWindow_Closing;
-        StopAutoSwitchWatcher();
+        Localizer.LanguageChanged -= OnLanguageChanged;
+        AppServices.Setup.Changed -= UpdateTray;
+        AppServices.AutoSwitch.Changed -= UpdateTray;
+        AppServices.Settings.Changed -= UpdateTray;
+        AppServices.AutoSwitch.Dispose();
 
         if (_trayIcon is not null)
         {
@@ -99,93 +100,99 @@ public sealed partial class MainWindow : Window
         _toggleHotKey = null;
     }
 
-    private void SetAutoSwitchEnabled(bool isEnabled)
+    private void OnLanguageChanged()
     {
-        if (isEnabled)
+        // Deferred because the request comes from a control on the page being replaced.
+        DispatcherQueue.TryEnqueue(() =>
         {
-            StartAutoSwitchWatcher();
+            UpdateTexts();
+
+            // Pages take their texts when created, so open the current one again.
+            NavFrame.Navigate(NavFrame.CurrentSourcePageType);
+            NavFrame.BackStack.RemoveAt(NavFrame.BackStack.Count - 1);
+        });
+    }
+
+    private void UpdateTexts()
+    {
+        HomeItem.Content = Localizer.Get("NavHome");
+        DisplaysItem.Content = Localizer.Get("NavDisplays");
+        AboutItem.Content = Localizer.Get("NavAbout");
+
+        // The Settings entry belongs to NavigationView and exists only once it has loaded.
+        if (NavView.SettingsItem is NavigationViewItem settingsItem)
+        {
+            settingsItem.Content = Localizer.Get("NavSettings");
         }
-        else
+
+        _openMenuItem?.Text = Localizer.Get("TrayOpen");
+        _autoSwitchMenuItem?.Text = Localizer.Get("TrayAutoSwitch");
+        _exitMenuItem?.Text = Localizer.Get("TrayExit");
+        UpdateTray();
+    }
+
+    private void UpdateTray()
+    {
+        var setup = AppServices.Setup;
+        var settings = AppServices.Settings.Current;
+
+        if (_switchMenuItem is not null)
         {
-            StopAutoSwitchWatcher();
-            _isAutoSwitchEnabled = false;
-            AppServices.MonitorSwitch.LogEntries.Insert(
-                0,
-                $"{DateTime.Now:HH:mm:ss} USB auto switch disabled.");
+            _switchMenuItem.Text = Localizer.Format("SwitchTo", settings.GetName(setup.NextTarget));
         }
 
         if (_autoSwitchMenuItem is not null)
         {
-            _autoSwitchMenuItem.IsChecked = _isAutoSwitchEnabled;
+            _autoSwitchMenuItem.IsChecked = AppServices.AutoSwitch.IsRunning;
+        }
+
+        if (_trayIcon is not null)
+        {
+            _trayIcon.ToolTipText = $"Monitor Wizard - {setup.Location switch
+            {
+                SetupLocation.Pc => settings.PcName,
+                SetupLocation.Laptop => settings.LaptopName,
+                SetupLocation.Mixed => Localizer.Get("Mixed"),
+                _ => Localizer.Get("Unknown")
+            }}";
         }
     }
 
-    private void StartAutoSwitchWatcher()
-    {
-        if (_usbDeviceWatcher is not null)
-        {
-            _isAutoSwitchEnabled = true;
-            return;
-        }
-
-        var watcher = new UsbDeviceWatcher();
-        watcher.DeviceDetected += UsbDeviceWatcher_DeviceDetected;
-
-        try
-        {
-            watcher.Start();
-            _usbDeviceWatcher = watcher;
-            _isAutoSwitchEnabled = true;
-            AppServices.MonitorSwitch.LogEntries.Insert(
-                0,
-                $"{DateTime.Now:HH:mm:ss} USB auto switch watcher started.");
-        }
-        catch (Exception ex)
-        {
-            watcher.DeviceDetected -= UsbDeviceWatcher_DeviceDetected;
-            watcher.Dispose();
-            _isAutoSwitchEnabled = false;
-            AppServices.MonitorSwitch.LogEntries.Insert(
-                0,
-                $"{DateTime.Now:HH:mm:ss} [ERROR] USB auto switch watcher could not start: {ex.Message}");
-        }
-    }
-
-    private void StopAutoSwitchWatcher()
-    {
-        if (_usbDeviceWatcher is null)
-        {
-            return;
-        }
-
-        _usbDeviceWatcher.DeviceDetected -= UsbDeviceWatcher_DeviceDetected;
-        _usbDeviceWatcher.Dispose();
-        _usbDeviceWatcher = null;
-    }
-
-    private void ShowFromTray()
+    internal void ShowAndFocus()
     {
         this.Show();
+
+        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
+        {
+            presenter.Restore();
+        }
+
+        Activate();
+        SetForegroundWindow(WindowNative.GetWindowHandle(this));
     }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr windowHandle);
 
     private void InitializeTrayIcon()
     {
+        _switchMenuItem = CreateMenuItem(SwitchSetupCommand);
         _autoSwitchMenuItem = new ToggleMenuFlyoutItem
         {
-            Text = "Auto switch enabled",
-            IsChecked = _isAutoSwitchEnabled,
             Command = ToggleAutoSwitchCommand
         };
 
         var contextMenu = new MenuFlyout();
-        contextMenu.Items.Add(CreateMenuItem("Open Monitor Wizard", OpenWindowCommand));
+        _openMenuItem = CreateMenuItem(OpenWindowCommand);
+        _exitMenuItem = CreateMenuItem(ExitCommand);
+        contextMenu.Items.Add(_openMenuItem);
         contextMenu.Items.Add(new MenuFlyoutSeparator());
-        contextMenu.Items.Add(CreateMenuItem("Switch to PC", SwitchToPcCommand));
-        contextMenu.Items.Add(CreateMenuItem("Switch to Laptop", SwitchToLaptopCommand));
+        contextMenu.Items.Add(_switchMenuItem);
         contextMenu.Items.Add(new MenuFlyoutSeparator());
         contextMenu.Items.Add(_autoSwitchMenuItem);
         contextMenu.Items.Add(new MenuFlyoutSeparator());
-        contextMenu.Items.Add(CreateMenuItem("Exit", ExitCommand));
+        contextMenu.Items.Add(_exitMenuItem);
 
         _trayIcon = new TaskbarIcon
         {
@@ -197,17 +204,14 @@ public sealed partial class MainWindow : Window
         _trayIcon.ForceCreate(enablesEfficiencyMode: false);
         if (!_trayIcon.IsCreated)
         {
-            AppServices.MonitorSwitch.LogEntries.Insert(
-                0,
-                $"{DateTime.Now:HH:mm:ss} [ERROR] Tray icon could not be registered.");
+            AppServices.Log.Error(Localizer.Get("TrayFailed"));
         }
     }
 
-    private static MenuFlyoutItem CreateMenuItem(string text, ICommand command)
+    private static MenuFlyoutItem CreateMenuItem(ICommand command)
     {
         var item = new MenuFlyoutItem
         {
-            Text = text,
             Command = command
         };
         return item;

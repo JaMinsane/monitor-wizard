@@ -13,7 +13,33 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="About" />
-        <TextBlock Grid.Row="1" Text="This is the About page" />
+        <TextBlock Style="{StaticResource TitleTextBlockStyle}" x:Uid="AboutTitle" />
+        <ScrollViewer Grid.Row="1">
+            <StackPanel MaxWidth="640" HorizontalAlignment="Left" Spacing="16">
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                    <Image Width="56" Height="56">
+                        <Image.Source>
+                            <BitmapImage DecodePixelType="Logical" DecodePixelWidth="56" UriSource="ms-appx:///Assets/app-icon-1024.png" />
+                        </Image.Source>
+                    </Image>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Monitor Wizard" />
+                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" x:Uid="AboutPlatform" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock
+                    x:Uid="AboutDescription"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    x:Uid="AboutUsage"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextWrapping="Wrap">
+                    <Run Text="&#169; 2026 James Jaramillo -" />
+                    <Hyperlink NavigateUri="https://github.com/JaMinsane/monitor-wizard" x:Uid="AboutLink">https://github.com/JaMinsane/monitor-wizard</Hyperlink>
+                </TextBlock>
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Page>

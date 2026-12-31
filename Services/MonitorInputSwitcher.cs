@@ -1,357 +1,246 @@
-using System.Runtime.InteropServices;
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Globalization;
 using System.Management;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace MonitorWizard.Services;
 
-public enum MonitorInputSource : uint
-{
-    Hdmi = 5,
-    DisplayPort = 15
-}
+/// <summary>A connected monitor. DeviceId is unique; HardwareId identifies the model.</summary>
+public sealed record ConnectedMonitor(string DeviceId, string HardwareId, string Name, bool IsPrimary);
 
 public sealed record MonitorDisplayInfo(
-    int MonitorNumber,
-    string Description,
-    bool IsPrimary,
+    ConnectedMonitor Monitor,
     uint? Brightness,
     uint? Contrast,
     uint? Sharpness,
-    MonitorInputSource? ActiveInput);
+    byte? ActiveInput,
+    IReadOnlyList<byte> SupportedInputs);
 
 public sealed record MonitorDisplaySettings(
-    int MonitorNumber,
+    ConnectedMonitor Monitor,
     uint? Brightness,
     uint? Contrast,
     uint? Sharpness,
-    MonitorInputSource? ActiveInput);
+    byte? ActiveInput);
 
-public sealed record MonitorSwitchResult(int MonitorNumber, string Description, bool Success, string Message);
+public sealed record ApplySettingsResult(bool Success, string Message);
 
-public sealed class MonitorInputSwitcher
+/// <summary>
+/// Talks to monitors over DDC/CI. Calls block, so run them off the UI thread.
+/// </summary>
+public sealed partial class MonitorInputSwitcher
 {
     private const byte BrightnessVcpCode = 0x10;
     private const byte ContrastVcpCode = 0x12;
     private const byte InputSourceVcpCode = 0x60;
     private const byte SharpnessVcpCode = 0x87;
+    private const int VcpNotSupportedError = unchecked((int)0xC0262584);
 
-    public IReadOnlyList<MonitorDisplayInfo> GetDisplays()
+    // The Samsung drops more than half of the messages, in bursts of a few seconds.
+    private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan WriteTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(200);
+
+    // One conversation at a time per monitor; different monitors can run in parallel.
+    private readonly ConcurrentDictionary<string, object> _monitorLocks = new();
+    private readonly ConcurrentDictionary<string, IReadOnlyList<byte>> _supportedInputs = new();
+
+    public IReadOnlyList<ConnectedMonitor> GetMonitors()
     {
-        var displayHandles = new List<IntPtr>();
-        var displays = new List<MonitorDisplayInfo>();
         var identities = GetMonitorIdentitiesByDeviceId();
 
-        if (!NativeMethods.EnumDisplayMonitors(
-                IntPtr.Zero,
-                IntPtr.Zero,
-                (monitorHandle, _, _, _) =>
-                {
-                    displayHandles.Add(monitorHandle);
-                    return true;
-                },
-                IntPtr.Zero))
-        {
-            return displays;
-        }
-
-        var monitorNumber = 1;
-
-        foreach (var displayHandle in displayHandles)
-        {
-            var monitorDeviceId = GetMonitorDeviceId(displayHandle);
-
-            if (!NativeMethods.GetNumberOfPhysicalMonitorsFromHMONITOR(displayHandle, out var physicalMonitorCount) ||
-                physicalMonitorCount == 0)
+        return EnumerateDisplays()
+            .Select(display =>
             {
-                displays.Add(new MonitorDisplayInfo(
-                    monitorNumber++,
-                    GetDisplayName("Unknown monitor", monitorDeviceId, identities),
-                    IsPrimaryMonitor(displayHandle),
-                    null,
-                    null,
-                    null,
-                    null));
-                continue;
+                var hardwareId = GetMonitorHardwareId(NormalizeMonitorDeviceId(display.DeviceId));
+                return new ConnectedMonitor(
+                    display.DeviceId,
+                    hardwareId,
+                    GetDisplayName(hardwareId, display.DeviceId, identities),
+                    IsPrimaryMonitor(display.Handle));
+            })
+            .ToList();
+    }
+
+    public MonitorDisplayInfo GetDisplay(ConnectedMonitor monitor)
+    {
+        var elapsed = Stopwatch.StartNew();
+
+        return new MonitorDisplayInfo(
+            monitor,
+            ReadPercentage(BrightnessVcpCode),
+            ReadPercentage(ContrastVcpCode),
+            ReadPercentage(SharpnessVcpCode),
+            (byte?)(Read(InputSourceVcpCode) & 0xFF),
+            GetSupportedInputs(monitor));
+
+        uint? ReadPercentage(byte vcpCode) => Read(vcpCode) is { } value ? Math.Min(value, 100) : null;
+
+        uint? Read(byte vcpCode)
+        {
+            while (true)
+            {
+                var (value, canRetry) = WithMonitor(monitor.DeviceId, handle => ReadVcp(handle, vcpCode), (null, true));
+
+                if (value is not null || !canRetry || elapsed.Elapsed > ReadTimeout)
+                {
+                    return value;
+                }
+
+                Thread.Sleep(RetryDelay);
+            }
+        }
+    }
+
+    /// <summary>Returns the active input, or null when the monitor does not answer.</summary>
+    public byte? ReadInput(ConnectedMonitor monitor) => WithMonitor(monitor.DeviceId, ReadInput, null);
+
+    /// <summary>
+    /// Sends the input change. True only means the command was sent: some monitors accept it
+    /// and stay where they were, so confirm with <see cref="ReadInput(ConnectedMonitor)"/>.
+    /// </summary>
+    public bool SendInput(ConnectedMonitor monitor, byte input) =>
+        WithMonitor(
+            monitor.DeviceId,
+            handle => NativeMethods.SetVCPFeature(handle, InputSourceVcpCode, input),
+            false);
+
+    public IReadOnlyList<byte> GetSupportedInputs(ConnectedMonitor monitor) =>
+        _supportedInputs.GetOrAdd(monitor.HardwareId, _ =>
+        {
+            var inputs = WithMonitor(monitor.DeviceId, ReadSupportedInputs, []);
+            return inputs.Count > 0 ? inputs : InputSources.GetDefaults(monitor.HardwareId);
+        });
+
+    public ApplySettingsResult ApplySettings(MonitorDisplaySettings settings)
+    {
+        var applied = new List<string>();
+        var failed = new List<string>();
+
+        // The input goes last: after it changes, the monitor may stop answering for a while.
+        Apply(Localizer.Get("SettingBrightness"), BrightnessVcpCode, settings.Brightness);
+        Apply(Localizer.Get("SettingContrast"), ContrastVcpCode, settings.Contrast);
+        Apply(Localizer.Get("SettingSharpness"), SharpnessVcpCode, settings.Sharpness);
+        Apply(Localizer.Get("SettingInput"), InputSourceVcpCode, settings.ActiveInput);
+
+        return new ApplySettingsResult(failed.Count == 0, BuildApplyMessage(applied, failed));
+
+        void Apply(string name, byte vcpCode, uint? value)
+        {
+            if (value is not { } newValue)
+            {
+                return;
             }
 
-            var physicalMonitors = new NativeMethods.PhysicalMonitor[physicalMonitorCount];
-            var physicalMonitorsOpened = false;
+            var elapsed = Stopwatch.StartNew();
+            bool sent;
+
+            while (!(sent = WithMonitor(
+                settings.Monitor.DeviceId,
+                handle => NativeMethods.SetVCPFeature(handle, vcpCode, newValue),
+                false)) && elapsed.Elapsed < WriteTimeout)
+            {
+                Thread.Sleep(RetryDelay);
+            }
+
+            (sent ? applied : failed).Add(name);
+        }
+    }
+
+    private T WithMonitor<T>(string deviceId, Func<IntPtr, T> action, T missing)
+    {
+        lock (_monitorLocks.GetOrAdd(deviceId, _ => new object()))
+        {
+            // Open a fresh handle every time: they go stale when the display layout changes.
+            var display = EnumerateDisplays().FirstOrDefault(candidate => candidate.DeviceId == deviceId);
+
+            if (display.DeviceId is null ||
+                !NativeMethods.GetNumberOfPhysicalMonitorsFromHMONITOR(display.Handle, out var count) ||
+                count == 0)
+            {
+                return missing;
+            }
+
+            var physicalMonitors = new NativeMethods.PhysicalMonitor[count];
+
+            if (!NativeMethods.GetPhysicalMonitorsFromHMONITOR(display.Handle, count, physicalMonitors))
+            {
+                return missing;
+            }
 
             try
             {
-                if (!NativeMethods.GetPhysicalMonitorsFromHMONITOR(displayHandle, physicalMonitorCount, physicalMonitors))
-                {
-                    displays.Add(new MonitorDisplayInfo(
-                        monitorNumber++,
-                        GetDisplayName("Unknown monitor", monitorDeviceId, identities),
-                        IsPrimaryMonitor(displayHandle),
-                        null,
-                        null,
-                        null,
-                        null));
-                    continue;
-                }
-
-                physicalMonitorsOpened = true;
-                var isPrimary = IsPrimaryMonitor(displayHandle);
-
-                foreach (var physicalMonitor in physicalMonitors)
-                {
-                    displays.Add(new MonitorDisplayInfo(
-                        monitorNumber,
-                        GetDisplayName(GetMonitorDescription(physicalMonitor), monitorDeviceId, identities),
-                        isPrimary,
-                        ReadVcpFeature(physicalMonitor.Handle, BrightnessVcpCode),
-                        ReadVcpFeature(physicalMonitor.Handle, ContrastVcpCode),
-                        ReadVcpFeature(physicalMonitor.Handle, SharpnessVcpCode),
-                        ReadInputSource(physicalMonitor.Handle)));
-
-                    monitorNumber++;
-                }
+                return action(physicalMonitors[0].Handle);
             }
             finally
             {
-                if (physicalMonitorsOpened)
-                {
-                    NativeMethods.DestroyPhysicalMonitors(physicalMonitorCount, physicalMonitors);
-                }
+                NativeMethods.DestroyPhysicalMonitors(count, physicalMonitors);
             }
         }
-
-        return displays;
     }
 
-    public MonitorSwitchResult ApplySettings(MonitorDisplaySettings settings)
+    private static List<(IntPtr Handle, string DeviceId)> EnumerateDisplays()
     {
-        var displayHandles = new List<IntPtr>();
-        var identities = GetMonitorIdentitiesByDeviceId();
+        var handles = new List<IntPtr>();
 
-        if (!NativeMethods.EnumDisplayMonitors(
-                IntPtr.Zero,
-                IntPtr.Zero,
-                (monitorHandle, _, _, _) =>
-                {
-                    displayHandles.Add(monitorHandle);
-                    return true;
-                },
-                IntPtr.Zero))
-        {
-            return new MonitorSwitchResult(
-                settings.MonitorNumber,
-                "Display enumeration",
-                false,
-                "Unable to enumerate display monitors.");
-        }
-
-        var monitorNumber = 1;
-
-        foreach (var displayHandle in displayHandles)
-        {
-            var monitorDeviceId = GetMonitorDeviceId(displayHandle);
-
-            if (!NativeMethods.GetNumberOfPhysicalMonitorsFromHMONITOR(displayHandle, out var physicalMonitorCount) ||
-                physicalMonitorCount == 0)
+        NativeMethods.EnumDisplayMonitors(
+            IntPtr.Zero,
+            IntPtr.Zero,
+            (monitorHandle, _, _, _) =>
             {
-                monitorNumber++;
-                continue;
-            }
+                handles.Add(monitorHandle);
+                return true;
+            },
+            IntPtr.Zero);
 
-            var physicalMonitors = new NativeMethods.PhysicalMonitor[physicalMonitorCount];
-            var physicalMonitorsOpened = false;
-
-            try
-            {
-                if (!NativeMethods.GetPhysicalMonitorsFromHMONITOR(displayHandle, physicalMonitorCount, physicalMonitors))
-                {
-                    monitorNumber++;
-                    continue;
-                }
-
-                physicalMonitorsOpened = true;
-
-                foreach (var physicalMonitor in physicalMonitors)
-                {
-                    var description = GetDisplayName(GetMonitorDescription(physicalMonitor), monitorDeviceId, identities);
-
-                    if (monitorNumber == settings.MonitorNumber)
-                    {
-                        var appliedSettings = new List<string>();
-                        var failedSettings = new List<string>();
-
-                        if (settings.Brightness.HasValue &&
-                            !NativeMethods.SetVCPFeature(physicalMonitor.Handle, BrightnessVcpCode, ClampVcpValue(settings.Brightness.Value)))
-                        {
-                            failedSettings.Add("brightness");
-                        }
-                        else if (settings.Brightness.HasValue)
-                        {
-                            appliedSettings.Add("brightness");
-                        }
-
-                        if (settings.Contrast.HasValue &&
-                            !NativeMethods.SetVCPFeature(physicalMonitor.Handle, ContrastVcpCode, ClampVcpValue(settings.Contrast.Value)))
-                        {
-                            failedSettings.Add("contrast");
-                        }
-                        else if (settings.Contrast.HasValue)
-                        {
-                            appliedSettings.Add("contrast");
-                        }
-
-                        if (settings.Sharpness.HasValue &&
-                            !NativeMethods.SetVCPFeature(physicalMonitor.Handle, SharpnessVcpCode, ClampVcpValue(settings.Sharpness.Value)))
-                        {
-                            failedSettings.Add("sharpness");
-                        }
-                        else if (settings.Sharpness.HasValue)
-                        {
-                            appliedSettings.Add("sharpness");
-                        }
-
-                        if (settings.ActiveInput.HasValue &&
-                            !NativeMethods.SetVCPFeature(physicalMonitor.Handle, InputSourceVcpCode, (uint)settings.ActiveInput.Value))
-                        {
-                            failedSettings.Add("active input");
-                        }
-                        else if (settings.ActiveInput.HasValue)
-                        {
-                            appliedSettings.Add("active input");
-                        }
-
-                        return new MonitorSwitchResult(
-                            monitorNumber,
-                            description,
-                            failedSettings.Count == 0,
-                            BuildApplyMessage(appliedSettings, failedSettings));
-                    }
-
-                    monitorNumber++;
-                }
-            }
-            finally
-            {
-                if (physicalMonitorsOpened)
-                {
-                    NativeMethods.DestroyPhysicalMonitors(physicalMonitorCount, physicalMonitors);
-                }
-            }
-        }
-
-        return new MonitorSwitchResult(
-            settings.MonitorNumber,
-            "Display enumeration",
-            false,
-            "The selected monitor was not found.");
+        return handles
+            .Select(handle => (Handle: handle, DeviceId: GetMonitorDeviceId(handle)))
+            .Where(display => !string.IsNullOrWhiteSpace(display.DeviceId))
+            .Select(display => (display.Handle, display.DeviceId!))
+            .ToList();
     }
 
-    public IReadOnlyList<MonitorSwitchResult> SwitchAll(MonitorInputSource inputSource)
+    private static byte? ReadInput(IntPtr monitorHandle)
     {
-        return Switch(inputSource, primaryOnly: false);
+        // Only the low byte is the input; the Dell reports extra data in the high byte.
+        return (byte?)(ReadVcp(monitorHandle, InputSourceVcpCode).Value & 0xFF);
     }
 
-    public IReadOnlyList<MonitorSwitchResult> SwitchPrimary(MonitorInputSource inputSource)
+    private static (uint? Value, bool CanRetry) ReadVcp(IntPtr monitorHandle, byte vcpCode)
     {
-        return Switch(inputSource, primaryOnly: true);
+        return NativeMethods.GetVCPFeatureAndVCPFeatureReply(monitorHandle, vcpCode, out _, out var value, out _)
+            ? (value, false)
+            : (null, Marshal.GetLastPInvokeError() != VcpNotSupportedError);
     }
 
-    private IReadOnlyList<MonitorSwitchResult> Switch(MonitorInputSource inputSource, bool primaryOnly)
+    private static IReadOnlyList<byte> ReadSupportedInputs(IntPtr monitorHandle)
     {
-        var displayHandles = new List<IntPtr>();
-        var results = new List<MonitorSwitchResult>();
-
-        if (!NativeMethods.EnumDisplayMonitors(
-                IntPtr.Zero,
-                IntPtr.Zero,
-                (monitorHandle, _, _, _) =>
-                {
-                    displayHandles.Add(monitorHandle);
-                    return true;
-                },
-                IntPtr.Zero))
+        if (!NativeMethods.GetCapabilitiesStringLength(monitorHandle, out var length) || length == 0)
         {
-            return
-            [
-                new MonitorSwitchResult(0, "Display enumeration", false, "Unable to enumerate display monitors.")
-            ];
+            return [];
         }
 
-        var monitorNumber = 1;
+        var capabilities = new byte[length];
 
-        foreach (var displayHandle in displayHandles)
+        if (!NativeMethods.CapabilitiesRequestAndCapabilitiesReply(monitorHandle, capabilities, length))
         {
-            if (primaryOnly && !IsPrimaryMonitor(displayHandle))
-            {
-                monitorNumber++;
-                continue;
-            }
-
-            if (!NativeMethods.GetNumberOfPhysicalMonitorsFromHMONITOR(displayHandle, out var physicalMonitorCount) ||
-                physicalMonitorCount == 0)
-            {
-                results.Add(new MonitorSwitchResult(
-                    monitorNumber++,
-                    "Unknown monitor",
-                    false,
-                    "No physical monitor handle was returned for this display."));
-                continue;
-            }
-
-            var physicalMonitors = new NativeMethods.PhysicalMonitor[physicalMonitorCount];
-            var physicalMonitorsOpened = false;
-
-            try
-            {
-                if (!NativeMethods.GetPhysicalMonitorsFromHMONITOR(displayHandle, physicalMonitorCount, physicalMonitors))
-                {
-                    results.Add(new MonitorSwitchResult(
-                        monitorNumber++,
-                        "Unknown monitor",
-                        false,
-                        "Unable to open the physical monitor handle."));
-                    continue;
-                }
-
-                physicalMonitorsOpened = true;
-
-                foreach (var physicalMonitor in physicalMonitors)
-                {
-                    var description = GetMonitorDescription(physicalMonitor);
-
-                    var success = NativeMethods.SetVCPFeature(
-                        physicalMonitor.Handle,
-                        InputSourceVcpCode,
-                        (uint)inputSource);
-
-                    results.Add(new MonitorSwitchResult(
-                        monitorNumber,
-                        description,
-                        success,
-                        success
-                            ? $"Changed to {(uint)inputSource}."
-                            : "The monitor rejected the input-source command."));
-
-                    monitorNumber++;
-                }
-            }
-            finally
-            {
-                if (physicalMonitorsOpened)
-                {
-                    NativeMethods.DestroyPhysicalMonitors(physicalMonitorCount, physicalMonitors);
-                }
-            }
+            return [];
         }
 
-        if (results.Count == 0)
-        {
-            var message = primaryOnly
-                ? "No primary monitor was detected."
-                : "No monitors were detected.";
+        // Example: "...vcp(02 04 14(05 08) 60(01 0F 11 ) AA(01))..."
+        var match = InputCapabilities().Match(Encoding.ASCII.GetString(capabilities));
 
-            results.Add(new MonitorSwitchResult(0, "Display enumeration", false, message));
-        }
-
-        return results;
+        return match.Groups[1].Value
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(code => byte.Parse(code, NumberStyles.HexNumber, CultureInfo.InvariantCulture))
+            .ToList();
     }
+
+    [GeneratedRegex(@"\b60\s*\(((?:\s*[0-9A-Fa-f]{2})+)\s*\)")]
+    private static partial Regex InputCapabilities();
 
     private static string? GetMonitorDeviceId(IntPtr displayHandle)
     {
@@ -386,23 +275,16 @@ public sealed class MonitorInputSwitcher
             (monitorInfo.Flags & NativeMethods.MonitorInfoPrimary) == NativeMethods.MonitorInfoPrimary;
     }
 
-    private static string GetMonitorDescription(NativeMethods.PhysicalMonitor physicalMonitor)
-    {
-        return string.IsNullOrWhiteSpace(physicalMonitor.Description)
-            ? "Unknown monitor"
-            : physicalMonitor.Description;
-    }
-
     private static string BuildApplyMessage(IReadOnlyCollection<string> appliedSettings, IReadOnlyCollection<string> failedSettings)
     {
         if (failedSettings.Count > 0)
         {
-            return $"Could not apply: {string.Join(", ", failedSettings)}.";
+            return Localizer.Format("ApplyFailed", string.Join(", ", failedSettings));
         }
 
         return appliedSettings.Count == 0
-            ? "No changes to apply."
-            : $"Applied {string.Join(", ", appliedSettings)}.";
+            ? Localizer.Get("NoChangesTitle")
+            : Localizer.Format("ApplyDone", string.Join(", ", appliedSettings));
     }
 
     private static Dictionary<string, MonitorIdentity> GetMonitorIdentitiesByDeviceId()
@@ -462,6 +344,12 @@ public sealed class MonitorInputSwitcher
         {
             if (!string.IsNullOrWhiteSpace(identity.Model))
             {
+                // Some models already include the brand, such as "DELL P2419H".
+                if (identity.Model.StartsWith(identity.Manufacturer + " ", StringComparison.OrdinalIgnoreCase))
+                {
+                    return identity.Manufacturer + identity.Model[identity.Manufacturer.Length..];
+                }
+
                 return string.IsNullOrWhiteSpace(identity.Manufacturer)
                     ? identity.Model
                     : $"{identity.Manufacturer} {identity.Model}";
@@ -579,40 +467,6 @@ public sealed class MonitorInputSwitcher
         return ManufacturerNames.TryGetValue(manufacturerCode, out var manufacturerName)
             ? manufacturerName
             : manufacturerCode;
-    }
-
-    private static uint? ReadVcpFeature(IntPtr monitorHandle, byte vcpCode)
-    {
-        return NativeMethods.GetVCPFeatureAndVCPFeatureReply(
-            monitorHandle,
-            vcpCode,
-            out _,
-            out var currentValue,
-            out _)
-            ? ClampVcpValue(currentValue)
-            : null;
-    }
-
-    private static MonitorInputSource? ReadInputSource(IntPtr monitorHandle)
-    {
-        if (!NativeMethods.GetVCPFeatureAndVCPFeatureReply(
-                monitorHandle,
-                InputSourceVcpCode,
-                out _,
-                out var currentValue,
-                out _))
-        {
-            return null;
-        }
-
-        return Enum.IsDefined(typeof(MonitorInputSource), currentValue)
-            ? (MonitorInputSource)currentValue
-            : null;
-    }
-
-    private static uint ClampVcpValue(uint value)
-    {
-        return Math.Min(value, 100);
     }
 
     private sealed record MonitorIdentity(string Manufacturer, string Model, string ProductCode);
@@ -753,5 +607,18 @@ public sealed class MonitorInputSwitcher
             out uint vcpCodeType,
             out uint currentValue,
             out uint maximumValue);
+
+        [DllImport("dxva2.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetCapabilitiesStringLength(
+            IntPtr monitorHandle,
+            out uint length);
+
+        [DllImport("dxva2.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool CapabilitiesRequestAndCapabilitiesReply(
+            IntPtr monitorHandle,
+            [Out] byte[] capabilities,
+            uint length);
     }
 }

@@ -1,9 +1,10 @@
-﻿using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
+using MonitorWizard.Services;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -15,7 +16,7 @@ namespace MonitorWizard;
 /// </summary>
 public partial class App : Microsoft.UI.Xaml.Application
 {
-    private Window? _window;
+    private static MainWindow? _window;
     
     /// <summary>
     /// Initializes the singleton application object.  This is the first line of authored code
@@ -23,6 +24,8 @@ public partial class App : Microsoft.UI.Xaml.Application
     /// </summary>
     public App()
     {
+        // Before any text is loaded.
+        Localizer.SetLanguage(AppServices.Settings.Current.Language);
         InitializeComponent();
     }
 
@@ -34,5 +37,14 @@ public partial class App : Microsoft.UI.Xaml.Application
     {
         _window = new MainWindow();
         _window.Activate();
+    }
+
+    /// <summary>
+    /// Brings the existing window to the front. Safe to call from any thread.
+    /// </summary>
+    internal static void ShowMainWindow()
+    {
+        var window = _window;
+        window?.DispatcherQueue.TryEnqueue(window.ShowAndFocus);
     }
 }

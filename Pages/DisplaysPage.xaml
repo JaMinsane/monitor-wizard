@@ -24,10 +24,10 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Spacing="4">
-                <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="Displays" />
+                <TextBlock Style="{StaticResource TitleTextBlockStyle}" x:Uid="DisplaysTitle" />
                 <TextBlock
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Text="Adjust each screen independently" />
+                    x:Uid="DisplaysSubtitle" />
             </StackPanel>
 
             <Button
@@ -37,9 +37,8 @@
                 Height="40"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Top"
-                AutomationProperties.Name="Refresh displays"
-                Click="RefreshDisplaysButton_Click"
-                ToolTipService.ToolTip="Refresh displays">
+                x:Uid="RefreshDisplays"
+                Click="RefreshDisplaysButton_Click">
                 <FontIcon FontSize="16" Glyph="&#xE72C;" />
             </Button>
         </Grid>
@@ -64,7 +63,6 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
 
                                 <Border
@@ -82,10 +80,10 @@
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
 
-                                        <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Picture" />
+                                        <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" x:Uid="PictureTitle" />
 
                                         <StackPanel Grid.Row="1" Spacing="6">
-                                            <TextBlock Text="Brightness" />
+                                            <TextBlock x:Uid="BrightnessLabel" />
                                             <Slider
                                                 IsEnabled="{Binding SupportsBrightness}"
                                                 Maximum="100"
@@ -95,7 +93,7 @@
                                         </StackPanel>
 
                                         <StackPanel Grid.Row="2" Spacing="6">
-                                            <TextBlock Text="Contrast" />
+                                            <TextBlock x:Uid="ContrastLabel" />
                                             <Slider
                                                 IsEnabled="{Binding SupportsContrast}"
                                                 Maximum="100"
@@ -105,7 +103,7 @@
                                         </StackPanel>
 
                                         <StackPanel Grid.Row="3" Spacing="6">
-                                            <TextBlock Text="Sharpness" />
+                                            <TextBlock x:Uid="SharpnessLabel" />
                                             <Slider
                                                 IsEnabled="{Binding SupportsSharpness}"
                                                 Maximum="100"
@@ -116,83 +114,22 @@
 
                                         <ComboBox
                                             Grid.Row="4"
-                                            Header="Active input"
+                                            MinWidth="220"
+                                            x:Uid="ActiveInputBox"
                                             IsEnabled="{Binding SupportsActiveInput}"
-                                            SelectedIndex="{Binding SelectedInputIndex, Mode=TwoWay}">
-                                            <ComboBoxItem Content="DisplayPort" />
-                                            <ComboBoxItem Content="HDMI" />
-                                        </ComboBox>
-                                    </Grid>
-                                </Border>
-
-                                <Border
-                                    Grid.Row="1"
-                                    Padding="16"
-                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="8">
-                                    <Grid ColumnSpacing="16" RowSpacing="14">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                        </Grid.RowDefinitions>
-
-                                        <TextBlock
-                                            Grid.ColumnSpan="2"
-                                            Style="{StaticResource SubtitleTextBlockStyle}"
-                                            Text="Basic settings" />
-
-                                        <ComboBox
-                                            Grid.Row="1"
-                                            Header="Resolution"
-                                            SelectedIndex="1">
-                                            <ComboBoxItem Content="1920 x 1080" />
-                                            <ComboBoxItem Content="2560 x 1440" />
-                                            <ComboBoxItem Content="3840 x 2160" />
-                                        </ComboBox>
-
-                                        <ComboBox
-                                            Grid.Row="1"
-                                            Grid.Column="1"
-                                            Header="Refresh rate"
-                                            SelectedIndex="1">
-                                            <ComboBoxItem Content="60 Hz" />
-                                            <ComboBoxItem Content="144 Hz" />
-                                            <ComboBoxItem Content="165 Hz" />
-                                        </ComboBox>
-
-                                        <ComboBox
-                                            Grid.Row="2"
-                                            Header="Orientation"
-                                            SelectedIndex="0">
-                                            <ComboBoxItem Content="Landscape" />
-                                            <ComboBoxItem Content="Portrait" />
-                                            <ComboBoxItem Content="Landscape flipped" />
-                                        </ComboBox>
-
-                                        <ToggleSwitch
-                                            Grid.Row="2"
-                                            Grid.Column="1"
-                                            Header="HDR"
-                                            OffContent="Off"
-                                            OnContent="On" />
+                                            ItemsSource="{Binding InputOptions}"
+                                            SelectedItem="{Binding SelectedInput, Mode=TwoWay}" />
                                     </Grid>
                                 </Border>
 
                                 <Button
-                                    Grid.Row="2"
+                                    Grid.Row="1"
                                     HorizontalAlignment="Right"
                                     Click="ApplyButton_Click"
                                     Tag="{Binding}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <FontIcon FontSize="16" Glyph="&#xE74E;" />
-                                        <TextBlock Text="Apply" />
+                                        <TextBlock x:Uid="ApplyLabel" />
                                     </StackPanel>
                                 </Button>
                             </Grid>
@@ -201,5 +138,22 @@
                 </DataTemplate>
             </TabView.TabItemTemplate>
         </TabView>
+
+        <StackPanel
+            x:Name="LoadingPanel"
+            Grid.Row="2"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Spacing="12"
+            Visibility="Collapsed">
+            <ProgressRing
+                x:Name="LoadingRing"
+                Width="48"
+                Height="48"
+                IsActive="False" />
+            <TextBlock
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                x:Uid="ReadingMonitors" />
+        </StackPanel>
     </Grid>
 </Page>
